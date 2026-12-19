@@ -5,9 +5,10 @@ from groq import APITimeoutError
 from prompt.system_prompt import SYSTEM_PROMPT
 from schema.image_class import ImageClassification
 import time
+import json
 load_dotenv()
 
-
+metrics_histroy = []
 
 client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 
@@ -17,7 +18,7 @@ def image_class(image, timeout=30.0, max_retries=2, retry_delay=2.0):
     Retries up to `max_retries` times with a delay if the request fails or times out.
     """
     last_error = None
-
+    start_timer = time.perf_counter()
     for attempt in range(max_retries + 1):
         try:
             chat_completion = client.with_options(
@@ -50,7 +51,23 @@ def image_class(image, timeout=30.0, max_retries=2, retry_delay=2.0):
                     },
                 },
             )
-            return chat_completion.choices[0].message.content
+            result = chat_completion.choices[0].message.content
+            result = json.loads(result)
+            latency_ms = round((time.perf_counter() - start_timer) * 1000, 2)
+            metrics = {
+             "total_tokens": chat_completion.usage.total_tokens,
+             "prompt_tokens": chat_completion.usage.prompt_tokens,
+             "completion_tokens": chat_completion.usage.completion_tokens,
+             "latency_ms": latency_ms,
+             "api_total_time_s": getattr(chat_completion.usage, "total_time", None),  # Groq's server-side execution time
+             "cost_usd": 0.0,  
+                                }
+            confidence = result.get('confidence','')
+            if confidence >= 0.5:
+                result['status'] = "success"
+            else :
+                result['status'] = "low_confidence"
+            return [result,metrics]
 
         except APITimeoutError as e:
             last_error = f"Request timed out after {timeout}s: {e}"
