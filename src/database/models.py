@@ -1,6 +1,6 @@
 from typing import Any, Optional
 from sqlalchemy.orm import Mapped,mapped_column,relationship,DeclarativeBase
-from sqlalchemy import Float, String,Integer , DateTime, Text
+from sqlalchemy import JSON, Float, ForeignKey, String,Integer , DateTime, Text
 from datetime import datetime , timezone
 from sqlalchemy import create_engine
 import os
@@ -16,11 +16,11 @@ class metrics(Base):
     __tablename__ = "metrics"
 
     id: Mapped[int] = mapped_column(Integer,primary_key=True)
-    call_type = Mapped[str] = mapped_column(String(50))
-    prompt_tokens = Mapped[int] = mapped_column(Integer)
-    completion_tokens = Mapped[int] = mapped_column(Integer)
-    latency_ms = Mapped[int] = mapped_column(Integer)
-    created_at = Mapped[datetime]= mapped_column(DateTime,default=lambda:datetime.now(timezone.utc))
+    call_type : Mapped[str] = mapped_column(String(50))
+    prompt_tokens : Mapped[int] = mapped_column(Integer)
+    completion_tokens : Mapped[int] = mapped_column(Integer)
+    latency_ms : Mapped[int] = mapped_column(Integer)
+    created_at : Mapped[datetime]= mapped_column(DateTime,default=lambda:datetime.now(timezone.utc))
 
 class Images(Base):
     __tablename__ = "images"
@@ -94,7 +94,3 @@ class Posts(Base):
         return f"<Posts(id={self.id!r}, image_id={self.image_id!r}, content={preview!r})>"
 
 
-PSQL_URL = os.getenv("PSQL_URL")
-engine = create_engine(PSQL_URL, echo=True)
-Base.metadata.create_all(engine)
-print(engine)
