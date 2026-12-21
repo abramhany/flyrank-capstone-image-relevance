@@ -2,8 +2,7 @@ from typing import Any, Optional
 from sqlalchemy.orm import Mapped,mapped_column,relationship,DeclarativeBase
 from sqlalchemy import JSON, Float, ForeignKey, String,Integer , DateTime, Text
 from datetime import datetime , timezone
-from sqlalchemy import create_engine
-import os
+
 from dotenv import load_dotenv
 
 load_dotenv()

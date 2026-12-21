@@ -12,14 +12,17 @@ metrics_histroy = []
 
 client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 
-def image_class(image, timeout=30.0, max_retries=2, retry_delay=2.0):
+def image_classifier(image, timeout=30.0, max_retries=2, retry_delay=2.0)->list[dict]:
     """
     Takes a base64-encoded image and outputs a classification.
     Retries up to `max_retries` times with a delay if the request fails or times out.
+    output the result and the metric in a list with 2 dict
     """
     last_error = None
     start_timer = time.perf_counter()
     for attempt in range(max_retries + 1):
+        if last_error:
+            time.sleep(timeout)
         try:
             chat_completion = client.with_options(
                 timeout=timeout,
@@ -55,18 +58,16 @@ def image_class(image, timeout=30.0, max_retries=2, retry_delay=2.0):
             result = json.loads(result)
             latency_ms = round((time.perf_counter() - start_timer) * 1000, 2)
             metrics = {
-             "total_tokens": chat_completion.usage.total_tokens,
+             "call_type": "vision_classification",
              "prompt_tokens": chat_completion.usage.prompt_tokens,
              "completion_tokens": chat_completion.usage.completion_tokens,
              "latency_ms": latency_ms,
-             "api_total_time_s": getattr(chat_completion.usage, "total_time", None),  # Groq's server-side execution time
-             "cost_usd": 0.0,  
                                 }
             confidence = result.get('confidence','')
             if confidence >= 0.5:
-                result['status'] = "success"
+                result['status'] = "active"
             else :
-                result['status'] = "low_confidence"
+                result['status'] = "flagged"
             return [result,metrics]
 
         except APITimeoutError as e:
