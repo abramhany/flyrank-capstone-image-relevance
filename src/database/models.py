@@ -1,8 +1,8 @@
 from typing import Any, Optional
 from sqlalchemy.orm import Mapped,mapped_column,relationship,DeclarativeBase
-from sqlalchemy import JSON, Float, ForeignKey, String,Integer , DateTime, Text
+from sqlalchemy import JSON, Float, ForeignKey, String,Integer , DateTime, Text ,BigInteger
 from datetime import datetime , timezone
-
+from pgvector.sqlalchemy import VECTOR
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -64,16 +64,15 @@ class Tag(Base):
         default="active",
         index=True,
     )  # 'active' (>= 0.50) or 'flagged' (< 0.50)
-
     # 1-to-1 back to Images
     image: Mapped["Images"] = relationship(back_populates="tag")
-
+    embedding:Mapped[Optional["Embedding"]] = relationship(back_populates="tag",uselist=False)
     def __repr__(self) -> str:
         return (
             f"<Tag(id={self.id!r}, image_id={self.image_id!r}, "
             f"subject={self.subject!r}, confidence={self.confidence!r}, status={self.status!r})>"
         )
-
+    
 
 class Posts(Base):
     __tablename__ = "posts"
@@ -93,3 +92,13 @@ class Posts(Base):
         return f"<Posts(id={self.id!r}, image_id={self.image_id!r}, content={preview!r})>"
 
 
+class Embedding(Base):
+
+    __tablename__ = "embedding"
+
+    id : Mapped[int] = mapped_column(Integer,primary_key=True)
+    tag_id: Mapped[int] = mapped_column(ForeignKey("tag.id",ondelete="CASCADE"),unique=True,nullable=False)
+    embedding: Mapped[list[float]] = mapped_column(VECTOR(3072),nullable=False)
+    meta : Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+
+    tag:Mapped["Tag"] = relationship(back_populates="embedding")
