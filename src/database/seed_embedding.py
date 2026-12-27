@@ -11,8 +11,9 @@ def seed_embedding(batch_size: int = 50) -> None:
     done = 0
 
     with Session(engine) as session:
-        session.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-        session.commit()
+        
+        #session.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        #session.commit()
 
         stmt = (
             select(Tag)
