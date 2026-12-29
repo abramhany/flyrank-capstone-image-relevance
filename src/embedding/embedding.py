@@ -3,6 +3,8 @@ from google import genai
 from google.genai import errors, types
 import os
 from dotenv import load_dotenv
+import time
+
 load_dotenv()
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 model = os.getenv("EMBEDDING_MODEL")
@@ -23,6 +25,7 @@ def embed_text(
     last_error = None
 
     for attempt in range(max_retries + 1):
+        start_timer = time.perf_counter()
         if last_error:
             time.sleep(timeout)
             last_error=None
@@ -31,11 +34,19 @@ def embed_text(
                 model=model,
                 contents=text,
                 config=types.EmbedContentConfig(
-                    # google-genai expects timeout in milliseconds
-                    http_options=types.HttpOptions(timeout=int(timeout * 1000))
+                    task_type="SEMANTIC_SIMILARITY",
+                    http_options=types.HttpOptions(timeout=int(timeout * 1000)),
+
                 ),
             )
-            return result.embeddings[0].values
+            latency_ms = round((time.perf_counter() - start_timer) * 1000, 2)
+            metrics = {
+                         "call_type": "Caption_Embedding",
+                         "prompt_tokens": result.usage_metadata.prompt_token_count,
+                         "completion_tokens": 0,
+                         "latency_ms": latency_ms,
+                                            }
+            return [result.embeddings[0].values,metrics]
 
         except errors.APIError as e:
             last_error = f"API error ({e.code}): {e.message}"

@@ -1,6 +1,6 @@
 from sqlalchemy import select , insert
 from .session import engine
-from .models import Images , metrics, Tag
+from .models import Images , Metrics, Tag
 from sqlalchemy.orm import Session 
 from pathlib import Path
 from tools.image_encoder import image_encode
@@ -47,7 +47,7 @@ def tag_image(batch_size:int=50):
             result = result_metric[0]
 
             metric = result_metric[1]
-            metric = metrics(**metric)
+            metric = Metrics(**metric)
             result = Tag(**result,image_id=image.id)
             session.add_all([metric,result])
             done+=1

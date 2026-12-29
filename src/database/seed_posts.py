@@ -7,15 +7,7 @@ from .models import Posts
 
 
 
-def read_josn(file_path):
 
-    if not file_path:
-        return "Error no file was found"
-    
-    with file_path.open("r", encoding="utf-8") as f:
-        data = json.load(f)
-
-    return data
 
 def seed_posts(posts_list: list[dict]) -> None:
     

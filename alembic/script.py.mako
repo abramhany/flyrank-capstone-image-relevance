@@ -6,7 +6,8 @@ Create Date: ${create_date}
 
 """
 from typing import Sequence, Union
-
+import sqlalchemy as sa
+import pgvector
 from alembic import op
 import sqlalchemy as sa
 ${imports if imports else ""}

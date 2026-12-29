@@ -1,12 +1,11 @@
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
-
 from .session import engine
-from .models import Tag, Embedding
+from .models import Metrics, Tag, Embedding
 from embedding.embedding import embed_text
 
 
-def seed_embedding(batch_size: int = 50) -> None:
+def seed_image_embedding(batch_size: int = 50) -> None:
     skipped = 0
     done = 0
 
@@ -27,10 +26,11 @@ def seed_embedding(batch_size: int = 50) -> None:
             return
 
         for tag in pending_tags:
-            tag_embed = embed_text(tag.caption)
-
-            if isinstance(tag_embed, dict) and "Error" in tag_embed:
-                print(f"Skipping tag {tag.id}: {tag_embed['Error']}")
+            result_metric = embed_text(tag.caption)
+            result=result_metric[0]
+            metric = result_metric[1]
+            if isinstance(result, dict) and "Error" in result:
+                print(f"Skipping tag {tag.id}: {result['Error']}")
                 skipped += 1
                 continue
 
@@ -44,8 +44,9 @@ def seed_embedding(batch_size: int = 50) -> None:
                     "attributes": tag.attributes,
                     "confidence": tag.confidence,
                 }
-                emd = Embedding(tag_id=tag.id, embedding=tag_embed, meta=meta)
-                session.add(emd)
+                emd = Embedding(tag_id=tag.id, embedding=result, meta=meta)
+                met = Metrics(**metric)
+                session.add_all([emd,met])
                 session.commit()
                 done += 1
                 print(f"[{done}/{len(pending_tags)}] Embedded tag {tag.id}")
@@ -82,5 +83,5 @@ def fix_embedding_meta():
 
     
 if __name__ == "__main__":
-    seed_embedding()
+    seed_image_embedding()
     #fix_embedding_meta()

@@ -24,6 +24,7 @@ def image_classifier(image, timeout=30.0, max_retries=2, retry_delay=2.0)->list[
         if last_error:
             time.sleep(timeout)
         try:
+            
             chat_completion = client.with_options(
                 timeout=timeout,
                 max_retries=0,  # Disable SDK's hidden retries so your loop controls them
@@ -54,20 +55,27 @@ def image_classifier(image, timeout=30.0, max_retries=2, retry_delay=2.0)->list[
                     },
                 },
             )
+
             result = chat_completion.choices[0].message.content
             result = json.loads(result)
             latency_ms = round((time.perf_counter() - start_timer) * 1000, 2)
+
             metrics = {
              "call_type": "vision_classification",
              "prompt_tokens": chat_completion.usage.prompt_tokens,
              "completion_tokens": chat_completion.usage.completion_tokens,
              "latency_ms": latency_ms,
                                 }
+            
             confidence = result.get('confidence','')
+
             if confidence >= 0.5:
                 result['status'] = "active"
             else :
                 result['status'] = "flagged"
+
+                last_error = None
+
             return [result,metrics]
 
         except APITimeoutError as e:

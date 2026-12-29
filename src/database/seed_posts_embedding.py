@@ -1,7 +1,7 @@
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 from .session import engine
-from .models import Posts, PostEmbedding
+from .models import Metrics, Posts, PostEmbedding , Metrics
 from embedding.embedding import embed_text
 
 
@@ -11,16 +11,20 @@ def embed_and_save_post(post_id: int, content: str) -> bool:
     Returns True on success, False on failure.
     Reusable for both the batch script and FastAPI BackgroundTasks.
     """
-    vector = embed_text(content)
-
+    result_metric = embed_text(content)
+    vector = result_metric[0]
+    metric = result_metric[1]
+    metric['call_type'] = "Post embedding"
     if isinstance(vector, dict) and "Error" in vector:
         print(f"Skipping post {post_id}: {vector['Error']}")
         return False
 
     with Session(engine) as session:
         try:
+            
             post_emb = PostEmbedding(post_id=post_id, embedding=vector)
-            session.add(post_emb)
+            met = Metrics(**metric)
+            session.add_all([post_emb,met])
             session.commit()
             return True
         except Exception as e:

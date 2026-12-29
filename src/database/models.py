@@ -1,6 +1,6 @@
 from typing import Any, Optional
 from sqlalchemy.orm import Mapped,mapped_column,relationship,DeclarativeBase
-from sqlalchemy import JSON, Float, ForeignKey, String,Integer , DateTime, Text ,BigInteger
+from sqlalchemy import ARRAY, JSON, Float, ForeignKey, String,Integer , DateTime, Text ,BigInteger
 from datetime import datetime , timezone
 from pgvector.sqlalchemy import VECTOR
 from dotenv import load_dotenv
@@ -11,7 +11,7 @@ load_dotenv()
 class Base(DeclarativeBase):
     pass
 
-class metrics(Base):
+class Metrics(Base):
     __tablename__ = "metrics"
 
     id: Mapped[int] = mapped_column(Integer,primary_key=True)
@@ -79,7 +79,8 @@ class Posts(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     content: Mapped[str] = mapped_column(Text, nullable=False)
-    image_id: Mapped[Optional[int]] = mapped_column(
+    suggsted_images_id:  Mapped[list[int]]= mapped_column(ARRAY(Integer), nullable=True)
+    aproved_image_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("images.id", ondelete="SET NULL"),
         nullable=True,
     )

@@ -11,7 +11,7 @@ image_path = Path(r"src\images")
 
 
 supported_ext = {".jpg", ".jpeg", ".png", ".webp"}
-def images_db():
+def seed_images():
     if not image_path.exists():
         print(f"Directory not found: {image_path}")
         return
@@ -35,6 +35,6 @@ def images_db():
         print(f"Scanned {len(images)} files. Inserted {result.rowcount} new images.")
 
 if __name__ == "__main__":
-    images_db()
+    seed_images()
 
 
