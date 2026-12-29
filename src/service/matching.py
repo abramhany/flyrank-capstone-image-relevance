@@ -9,6 +9,7 @@ from src.database.models import Posts, PostEmbedding, Embedding, Tag, Images
 def find_similar_images(
     batch_size: int = 50,
     min_similarity: float = 0.50,
+    top_k: int = 5
 ) -> list[dict]:
     """
     1. Loads up to `batch_size` posts that have a PostEmbedding and no assigned image.
@@ -23,7 +24,7 @@ def find_similar_images(
         stmt = (
             select(PostEmbedding)
             .join(Posts, PostEmbedding.post_id == Posts.id)
-            .where(Posts.image_id.is_(None))
+            .where(Posts.aproved_image_id.is_(None))
             .limit(batch_size)
         )
 
@@ -43,22 +44,24 @@ def find_similar_images(
                 .where(Tag.status == "active")
                 .filter(distance <= max_distance)
                 .order_by(distance)
-                .limit(3)
+                .limit(top_k)
             )
-            output_image = session.scalars(stmt).first()
+            output_images = session.scalars(stmt).all()
 
-            if not output_image:
+            if not output_images:
                 results.append({
                     "post_id": post_embedding.post_id,
                     "status": "no_confident_match",
                     "reason": f"No active image embedding cleared min_similarity ({min_similarity}).",
                 })
                 continue
-
+            suggested_images = []
+            for output_image in output_images:
+                suggested_images.append(output_image.id)
             update_stmt = (
                 update(Posts)
                 .where(Posts.id == post_embedding.post_id)
-                .values(image_id=int(output_image.id))
+                .values(suggsted_images_id=suggested_images)
                 .returning(Posts)
             )
             updated_post = session.scalars(update_stmt).first()
