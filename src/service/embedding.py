@@ -4,6 +4,7 @@ from google.genai import errors, types
 import os
 from dotenv import load_dotenv
 import time
+from tools.api_price_clac import calculate_cost_usd
 
 load_dotenv()
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
@@ -45,6 +46,7 @@ def embed_text(
                          "prompt_tokens": result.usage_metadata.prompt_token_count,
                          "completion_tokens": 0,
                          "latency_ms": latency_ms,
+                         "cost_per_call": calculate_cost_usd(model,completion_tokens=0,prompt_tokens=result.usage_metadata.prompt_token_count),
                                             }
             return [result.embeddings[0].values,metrics]
 

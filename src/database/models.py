@@ -1,6 +1,6 @@
 from typing import Any, Optional
 from sqlalchemy.orm import Mapped,mapped_column,relationship,DeclarativeBase
-from sqlalchemy import ARRAY, JSON, Float, ForeignKey, String,Integer , DateTime, Text ,BigInteger
+from sqlalchemy import ARRAY, JSON, Float, ForeignKey, String,Integer , DateTime, Text 
 from datetime import datetime , timezone
 from pgvector.sqlalchemy import VECTOR
 from dotenv import load_dotenv
@@ -18,6 +18,7 @@ class Metrics(Base):
     call_type : Mapped[str] = mapped_column(String(50))
     prompt_tokens : Mapped[int] = mapped_column(Integer)
     completion_tokens : Mapped[int] = mapped_column(Integer)
+    cost_per_call : Mapped[int] = mapped_column(Float,default=0,nullable=True)
     latency_ms : Mapped[int] = mapped_column(Integer)
     created_at : Mapped[datetime]= mapped_column(DateTime,default=lambda:datetime.now(timezone.utc))
 

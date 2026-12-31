@@ -2,17 +2,19 @@ from groq import Groq
 from dotenv import load_dotenv
 import os
 from groq import APITimeoutError
-from prompt.system_prompt import SYSTEM_PROMPT
+from prompt.system_prompt import VISION_PROMPT
 from schema.image_class import ImageClassification
 import time
 import json
+
+from tools.api_price_clac import calculate_cost_usd
 load_dotenv()
 
 metrics_histroy = []
 
 client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
-
-def image_classifier(image, timeout=30.0, max_retries=2, retry_delay=2.0)->list[dict]:
+VISION_MODEL = os.environ.get("VISION_MODEL")
+def image_classifier(image, timeout=30.0, max_retries=2, retry_delay=2.0):
     """
     Takes a base64-encoded image and outputs a classification.
     Retries up to `max_retries` times with a delay if the request fails or times out.
@@ -30,7 +32,7 @@ def image_classifier(image, timeout=30.0, max_retries=2, retry_delay=2.0)->list[
                 max_retries=0,  # Disable SDK's hidden retries so your loop controls them
             ).chat.completions.create(
                 messages=[
-                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "system", "content": VISION_PROMPT},
                     {
                         "role": "user",
                         "content": [
@@ -45,7 +47,7 @@ def image_classifier(image, timeout=30.0, max_retries=2, retry_delay=2.0)->list[
                     },
                 ],
                 temperature=0,
-                model="qwen/qwen3.8-27b",
+                model=VISION_MODEL,
                 response_format={
                     "type": "json_schema",
                     "json_schema": {
@@ -57,7 +59,11 @@ def image_classifier(image, timeout=30.0, max_retries=2, retry_delay=2.0)->list[
             )
 
             result = chat_completion.choices[0].message.content
-            result = json.loads(result)
+            try:
+                result = ImageClassification.model_validate_json(result)
+                result = result.model_dump()
+            except Exception as e:
+                return {"Error":e}
             latency_ms = round((time.perf_counter() - start_timer) * 1000, 2)
 
             metrics = {
@@ -65,6 +71,7 @@ def image_classifier(image, timeout=30.0, max_retries=2, retry_delay=2.0)->list[
              "prompt_tokens": chat_completion.usage.prompt_tokens,
              "completion_tokens": chat_completion.usage.completion_tokens,
              "latency_ms": latency_ms,
+             "cost_per_call": calculate_cost_usd(VISION_MODEL,completion_tokens=chat_completion.usage.completion_tokens,prompt_tokens=chat_completion.usage.prompt_tokens),
                                 }
             
             confidence = result.get('confidence','')

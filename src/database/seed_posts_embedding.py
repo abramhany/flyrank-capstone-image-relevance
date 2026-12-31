@@ -2,7 +2,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 from .session import engine
 from .models import Metrics, Posts, PostEmbedding , Metrics
-from embedding.embedding import embed_text
+from service.embedding import embed_text
 
 
 def embed_and_save_post(post_id: int, content: str) -> bool:

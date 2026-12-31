@@ -2,7 +2,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 from .session import engine
 from .models import Metrics, Tag, Embedding
-from embedding.embedding import embed_text
+from service.embedding import embed_text
 
 
 def seed_image_embedding(batch_size: int = 50) -> None:

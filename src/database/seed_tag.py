@@ -4,7 +4,7 @@ from .models import Images , Metrics, Tag
 from sqlalchemy.orm import Session 
 from pathlib import Path
 from tools.image_encoder import image_encode
-from classifier.classifier import image_classifier
+from service.classifier import image_classifier
 import time
 
 
